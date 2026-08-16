@@ -2381,3 +2381,22 @@ fn pax_global_header_between_extension_and_member() {
         ]
     );
 }
+
+#[test]
+fn append_link_defaults_size_and_type() {
+    let mut ar = Builder::new(Vec::new());
+    let mut header = Header::new_gnu();
+    ar.append_link(&mut header, "my/link", "target/path")
+        .unwrap();
+    let data = ar.into_inner().unwrap();
+
+    let mut archive = Archive::new(data.as_slice());
+    let mut entries = archive.entries().unwrap();
+    let entry = entries.next().unwrap().unwrap();
+    assert_eq!(entry.header().size().unwrap(), 0);
+    assert!(entry.header().entry_type().is_symlink());
+    assert_eq!(
+        entry.link_name().unwrap().unwrap().to_str(),
+        Some("target/path")
+    );
+}
